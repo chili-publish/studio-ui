@@ -158,7 +158,11 @@ const CreateProjectModal = ({
                     variant={ButtonVariant.tertiary}
                     onClick={handleCancel}
                     disabled={isPending}
-                    label={getUITranslation(['modals', 'createProject', 'cancelBtnLabel'], 'Cancel')}
+                    label={
+                        isLeaveMode
+                            ? getUITranslation(['modals', 'createProject', 'dontSaveBtnLabel'], "Don't save")
+                            : getUITranslation(['modals', 'createProject', 'cancelBtnLabel'], 'Cancel')
+                    }
                 />
                 <Button
                     id={getDataIdForSUI('create-project-btn')}

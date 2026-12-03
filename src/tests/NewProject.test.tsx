@@ -276,18 +276,18 @@ describe('New project from template', () => {
 
             expect(await screen.findByText('Create project')).toBeInTheDocument();
             expect(screen.getByText(/hasn't been saved yet/i)).toBeInTheDocument();
-            expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
+            expect(screen.getByRole('button', { name: "Don't save" })).toBeInTheDocument();
             expect(screen.getByTestId(/create-project-btn/i)).toBeInTheDocument();
             expect(onBackMock).not.toHaveBeenCalled();
             expect(onSaveMock).not.toHaveBeenCalled();
         });
 
-        it('leaves without saving when Cancel is clicked from the back dialog', async () => {
+        it('leaves without saving when "Don\'t save" is clicked from the back dialog', async () => {
             const user = userEvent.setup();
             await renderMainContent(createProjectConfig());
 
             await user.click(await screen.findByTestId(/back-btn/i));
-            await user.click(await screen.findByRole('button', { name: 'Cancel' }));
+            await user.click(await screen.findByRole('button', { name: "Don't save" }));
 
             expect(onBackMock).toHaveBeenCalled();
             expect(onSaveMock).not.toHaveBeenCalled();
