@@ -8,19 +8,36 @@ import {
 } from '@chili-publish/grafx-shared-components';
 import { ChangeEvent, KeyboardEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { useUITranslations } from '../../core/hooks/useUITranslations';
+import styled from 'styled-components';
+import { Text } from '../../styles/Main.styles';
 import { APP_WRAPPER_ID } from '../../utils/constants';
 import { getDataIdForSUI, getDataTestIdForSUI } from '../../utils/dataIds';
 import { getLoadDocumentError, getLoadDocumentErrorMessage } from '../../utils/loadDocumentErrorMapper';
 
 const INVALID_PROJECT_NAME_CHARACTERS = /[\\/:*?"<>|]/;
 
+const LeaveMessageWrapper = styled.div`
+    margin-bottom: 8px;
+`;
+
+export type CreateProjectModalMode = 'create' | 'leave';
+
 interface CreateProjectModalProps {
     defaultName: string;
+    mode: CreateProjectModalMode;
     onCreate: (name: string) => Promise<void>;
     onClose: () => void;
+    onLeaveWithoutSaving: () => void;
 }
 
-const CreateProjectModal = ({ defaultName, onCreate, onClose }: CreateProjectModalProps) => {
+const CreateProjectModal = ({
+    defaultName,
+    mode,
+    onCreate,
+    onClose,
+    onLeaveWithoutSaving,
+}: CreateProjectModalProps) => {
+    const isLeaveMode = mode === 'leave';
     const { getUITranslation } = useUITranslations();
     const [name, setName] = useState(defaultName);
     const [errorMessage, setErrorMessage] = useState('');
@@ -73,6 +90,15 @@ const CreateProjectModal = ({ defaultName, onCreate, onClose }: CreateProjectMod
         onClose();
     }, [isPending, onClose]);
 
+    const handleCancel = useCallback(() => {
+        if (isPending) return;
+        if (isLeaveMode) {
+            onLeaveWithoutSaving();
+            return;
+        }
+        onClose();
+    }, [isLeaveMode, isPending, onClose, onLeaveWithoutSaving]);
+
     const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
         if (event.key === 'Enter') {
             handleCreate();
@@ -94,6 +120,16 @@ const CreateProjectModal = ({ defaultName, onCreate, onClose }: CreateProjectMod
                 {getUITranslation(['modals', 'createProject', 'title'], 'Create project')}
             </ModalLayout.Title>
             <ModalLayout.Body>
+                {isLeaveMode && (
+                    <LeaveMessageWrapper>
+                        <Text>
+                            {getUITranslation(
+                                ['modals', 'createProject', 'leaveMessage'],
+                                "Your project hasn't been saved yet. Name it to keep it, or leave without saving.",
+                            )}
+                        </Text>
+                    </LeaveMessageWrapper>
+                )}
                 <Input
                     type="text"
                     id="create-project-name"
@@ -120,7 +156,7 @@ const CreateProjectModal = ({ defaultName, onCreate, onClose }: CreateProjectMod
                     id={getDataIdForSUI('create-project-cancel-btn')}
                     dataTestId={getDataTestIdForSUI('create-project-cancel-btn')}
                     variant={ButtonVariant.tertiary}
-                    onClick={handleClose}
+                    onClick={handleCancel}
                     disabled={isPending}
                     label={getUITranslation(['modals', 'createProject', 'cancelBtnLabel'], 'Cancel')}
                 />

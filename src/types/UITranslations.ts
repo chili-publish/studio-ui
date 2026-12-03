@@ -145,6 +145,8 @@ export interface ModalsTranslations {
         invalidNameError?: string;
         cancelBtnLabel?: string;
         createBtnLabel?: string;
+        saveProjectBtnLabel?: string;
+        leaveMessage?: string;
     };
 }
 

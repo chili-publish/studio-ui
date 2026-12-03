@@ -46,7 +46,7 @@ import { useMediaConnectors } from './editor/useMediaConnectors';
 import { useAppDispatch, useAppSelector } from './store';
 import { incrementDocumentRefreshCount, setConfiguration } from './store/reducers/documentReducer';
 import { LoadDocumentError, Project, ProjectConfig } from './types/types';
-import CreateProjectModal from './components/createProjectModal/CreateProjectModal';
+import CreateProjectModal, { CreateProjectModalMode } from './components/createProjectModal/CreateProjectModal';
 import { getLoadDocumentError } from './utils/loadDocumentErrorMapper';
 import { useDataRowExceptionHandler } from './hooks/useDataRowExceptionHandler';
 import { APP_WRAPPER_ID } from './utils/constants';
@@ -141,7 +141,9 @@ const MainContent = ({ projectConfig }: MainContentProps) => {
 
     const saveDocumentDebounced = useDebounce(() => projectConfig.onProjectSave(generateDocumentJson));
 
-    const { onSave: onSaveNewProject } = projectConfig;
+    const { onSave: onSaveNewProject, onBack, isNewProject } = projectConfig;
+    const [createProjectDialogMode, setCreateProjectDialogMode] = useState<CreateProjectModalMode | null>(null);
+
     const handleCreateProject = useCallback(
         async (name: string) => {
             if (!onSaveNewProject) {
@@ -152,9 +154,31 @@ const MainContent = ({ projectConfig }: MainContentProps) => {
                 throw new Error('The template has not finished loading');
             }
             await onSaveNewProject(name, documentJson);
+            setCreateProjectDialogMode(null);
         },
         [onSaveNewProject],
     );
+
+    const handleOpenSaveProjectDialog = useCallback(() => {
+        setCreateProjectDialogMode((currentMode) => currentMode ?? 'create');
+    }, []);
+
+    const handleCloseCreateProjectDialog = useCallback(() => {
+        setCreateProjectDialogMode(null);
+    }, []);
+
+    const handleBackClick = useCallback(() => {
+        if (isNewProject) {
+            setCreateProjectDialogMode('leave');
+            return;
+        }
+        onBack();
+    }, [isNewProject, onBack]);
+
+    const handleLeaveWithoutSaving = useCallback(() => {
+        setCreateProjectDialogMode(null);
+        onBack();
+    }, [onBack]);
 
     const {
         pendingAuthentications,
@@ -464,16 +488,31 @@ const MainContent = ({ projectConfig }: MainContentProps) => {
         if (!multiLayoutMode && isDocumentLoaded) zoomToPage();
     }, [isDocumentLoaded, multiLayoutMode, zoomToPage]);
 
+    const isSaveProjectDisabled = !isDocumentLoaded || !!loadDocumentError?.isOpen;
+
     const navbarProps = useMemo(
         () => ({
             projectName: currentProject?.name || projectConfig.projectName || '',
-            goBack: projectConfig.onBack,
+            goBack: handleBackClick,
             projectConfig,
             undoStackState,
             zoom: currentZoom,
             selectedLayoutId: currentSelectedLayout?.id ?? null,
+            saveProject: isNewProject
+                ? { onClick: handleOpenSaveProjectDialog, disabled: isSaveProjectDisabled }
+                : undefined,
         }),
-        [currentProject?.name, projectConfig, undoStackState, currentZoom, currentSelectedLayout?.id],
+        [
+            currentProject?.name,
+            projectConfig,
+            undoStackState,
+            currentZoom,
+            currentSelectedLayout?.id,
+            handleBackClick,
+            handleOpenSaveProjectDialog,
+            isNewProject,
+            isSaveProjectDisabled,
+        ],
     );
 
     const layoutSectionUIOptions = {
@@ -567,11 +606,16 @@ const MainContent = ({ projectConfig }: MainContentProps) => {
                             </MainContentContainer>
                         </UserInterfaceDetailsContextProvider>
                         <LoadDocumentErrorDialog loadDocumentError={loadDocumentError} goBack={projectConfig?.onBack} />
-                        {projectConfig.isNewProject && isDocumentLoaded && !loadDocumentError?.isOpen ? (
+                        {projectConfig.isNewProject &&
+                        isDocumentLoaded &&
+                        !loadDocumentError?.isOpen &&
+                        createProjectDialogMode ? (
                             <CreateProjectModal
                                 defaultName={projectConfig.projectName || currentProject?.name || ''}
+                                mode={createProjectDialogMode}
                                 onCreate={handleCreateProject}
-                                onClose={projectConfig.onBack}
+                                onClose={handleCloseCreateProjectDialog}
+                                onLeaveWithoutSaving={handleLeaveWithoutSaving}
                             />
                         ) : null}
                         {pendingAuthentications.length > 0 &&

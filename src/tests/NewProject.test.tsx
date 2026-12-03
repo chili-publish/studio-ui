@@ -85,7 +85,7 @@ const createProjectConfig = (overrides: Partial<ProjectConfig> = {}) =>
         onLogInfoRequested: () => null,
         onEngineInitialized: () => null,
         outputSettings: {},
-        uiOptions: {},
+        uiOptions: { widgets: { backButton: { visible: true } } },
         ...overrides,
     }) as unknown as ProjectConfig;
 
@@ -99,6 +99,12 @@ const renderMainContent = async (projectConfig: ProjectConfig) => {
             </AppProvider>,
         );
     });
+};
+
+const openSaveProjectDialog = async (user: ReturnType<typeof userEvent.setup>) => {
+    const saveProjectButton = await screen.findByRole('button', { name: 'Save project' });
+    await waitFor(() => expect(saveProjectButton).toBeEnabled());
+    await user.click(saveProjectButton);
 };
 
 describe('New project from template', () => {
@@ -154,6 +160,7 @@ describe('New project from template', () => {
         it('prefills the template name and confirms with the trimmed name and the document loaded from the template', async () => {
             const user = userEvent.setup();
             await renderMainContent(createProjectConfig());
+            await openSaveProjectDialog(user);
 
             const nameInput = await screen.findByDisplayValue('Template name');
             await user.clear(nameInput);
@@ -168,6 +175,7 @@ describe('New project from template', () => {
             await renderMainContent(createProjectConfig());
 
             sdkMocks.getCurrentState.mockResolvedValue({ data: '{"document":"edited"}' });
+            await openSaveProjectDialog(user);
             await user.click(await screen.findByRole('button', { name: 'Create' }));
 
             await waitFor(() => expect(onSaveMock).toHaveBeenCalledWith('Template name', documentJson));
@@ -176,6 +184,7 @@ describe('New project from template', () => {
         it('does not call onSave for an empty name', async () => {
             const user = userEvent.setup();
             await renderMainContent(createProjectConfig());
+            await openSaveProjectDialog(user);
 
             const nameInput = await screen.findByDisplayValue('Template name');
             await user.clear(nameInput);
@@ -191,6 +200,7 @@ describe('New project from template', () => {
             async (character) => {
                 const user = userEvent.setup();
                 await renderMainContent(createProjectConfig());
+                await openSaveProjectDialog(user);
 
                 const nameInput = await screen.findByDisplayValue('Template name');
                 await user.clear(nameInput);
@@ -211,6 +221,7 @@ describe('New project from template', () => {
                 }),
             );
             await renderMainContent(createProjectConfig());
+            await openSaveProjectDialog(user);
 
             await screen.findByDisplayValue('Template name');
             await user.click(screen.getByRole('button', { name: 'Create' }));
@@ -219,13 +230,14 @@ describe('New project from template', () => {
             expect(screen.getByTestId(/create-project-btn/i)).toBeDisabled();
 
             await act(async () => resolveSave());
-            await waitFor(() => expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled());
+            await waitFor(() => expect(screen.queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument());
         });
 
         it('stays on the dialog and shows the error when onSave rejects', async () => {
             const user = userEvent.setup();
             onSaveMock.mockRejectedValue(new Error('Maximum amount of projects reached'));
             await renderMainContent(createProjectConfig());
+            await openSaveProjectDialog(user);
 
             await screen.findByDisplayValue('Template name');
             await user.click(screen.getByRole('button', { name: 'Create' }));
@@ -235,15 +247,84 @@ describe('New project from template', () => {
             expect(onBackMock).not.toHaveBeenCalled();
         });
 
-        it('calls onBack and not onSave when cancelling', async () => {
+        it('closes the dialog without leaving or saving when cancelling', async () => {
+            const user = userEvent.setup();
+            await renderMainContent(createProjectConfig());
+            await openSaveProjectDialog(user);
+
+            await user.click(await screen.findByRole('button', { name: 'Cancel' }));
+
+            await waitFor(() => expect(screen.queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument());
+            expect(onBackMock).not.toHaveBeenCalled();
+            expect(onSaveMock).not.toHaveBeenCalled();
+        });
+
+        it('does not open the dialog automatically after loading', async () => {
+            await renderMainContent(createProjectConfig());
+
+            await waitFor(() => expect(screen.getByRole('button', { name: 'Save project' })).toBeEnabled());
+            expect(screen.queryByDisplayValue('Template name')).not.toBeInTheDocument();
+        });
+    });
+
+    describe('leaving before saving', () => {
+        it('shows the same dialog with the unsaved explanation when back is clicked', async () => {
             const user = userEvent.setup();
             await renderMainContent(createProjectConfig());
 
-            await screen.findByDisplayValue('Template name');
-            await user.click(screen.getByRole('button', { name: 'Cancel' }));
+            await user.click(await screen.findByTestId(/back-btn/i));
+
+            expect(await screen.findByText('Create project')).toBeInTheDocument();
+            expect(screen.getByText(/hasn't been saved yet/i)).toBeInTheDocument();
+            expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
+            expect(screen.getByTestId(/create-project-btn/i)).toBeInTheDocument();
+            expect(onBackMock).not.toHaveBeenCalled();
+            expect(onSaveMock).not.toHaveBeenCalled();
+        });
+
+        it('leaves without saving when Cancel is clicked from the back dialog', async () => {
+            const user = userEvent.setup();
+            await renderMainContent(createProjectConfig());
+
+            await user.click(await screen.findByTestId(/back-btn/i));
+            await user.click(await screen.findByRole('button', { name: 'Cancel' }));
 
             expect(onBackMock).toHaveBeenCalled();
             expect(onSaveMock).not.toHaveBeenCalled();
+        });
+
+        it('does not show the unsaved explanation when opened from the Save project button', async () => {
+            const user = userEvent.setup();
+            await renderMainContent(createProjectConfig());
+            await openSaveProjectDialog(user);
+
+            expect(await screen.findByText('Create project')).toBeInTheDocument();
+            expect(screen.queryByText(/hasn't been saved yet/i)).not.toBeInTheDocument();
+        });
+
+        it('saves the project from the leave dialog without leaving', async () => {
+            const user = userEvent.setup();
+            await renderMainContent(createProjectConfig());
+
+            await user.click(await screen.findByTestId(/back-btn/i));
+            await user.click(await screen.findByTestId(/create-project-btn/i));
+
+            await waitFor(() => expect(onSaveMock).toHaveBeenCalledWith('Template name', documentJson));
+            expect(onBackMock).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('existing projects', () => {
+        it('goes back directly and shows no save project button', async () => {
+            const user = userEvent.setup();
+            await renderMainContent(
+                createProjectConfig({ isNewProject: undefined, projectId: 'project-1', onSave: undefined }),
+            );
+
+            await user.click(await screen.findByTestId(/back-btn/i));
+
+            expect(onBackMock).toHaveBeenCalled();
+            expect(screen.queryByRole('button', { name: 'Save project' })).not.toBeInTheDocument();
         });
     });
 
