@@ -8,6 +8,8 @@ export function validateCoreConfig({
     projectName,
     sandboxMode,
     uiOptions,
+    isNewProject,
+    onSave,
 }: IStudioUILoaderConfig): boolean {
     // validation pattern: https://<env-name>.<domain>/grafx/api/v1/environment/<env-name>
     const urlValidationRegex = /^https:\/\/([^./]+)\.[^/]+\/grafx\/api\/v1\/environment\/\1/i;
@@ -36,6 +38,12 @@ export function validateCoreConfig({
     }
     if (sandboxMode !== undefined && typeof sandboxMode !== 'boolean') {
         errorsObject.sandboxMode = 'Sandbox mode must be a boolean value';
+    }
+    if (isNewProject !== undefined && typeof isNewProject !== 'boolean') {
+        errorsObject.isNewProject = 'isNewProject must be a boolean value';
+    }
+    if (onSave !== undefined && typeof onSave !== 'function') {
+        errorsObject.onSave = 'onSave must be a function';
     }
     if (uiOptions !== undefined) {
         if (typeof uiOptions !== 'object') {
