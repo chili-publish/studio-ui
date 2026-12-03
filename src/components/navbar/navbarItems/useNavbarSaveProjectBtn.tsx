@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
-import { Button, ButtonVariant, useMobileSize } from '@chili-publish/grafx-shared-components';
+import { AvailableIcons, Button, ButtonVariant, Icon, useMobileSize } from '@chili-publish/grafx-shared-components';
 import { useUITranslations } from '../../../core/hooks/useUITranslations';
+import { VisuallyHiddenLabel } from '../Navbar.styles';
 import { SaveProjectNavbarAction } from '../Navbar.types';
 
 const useNavbarSaveProjectBtn = (saveProject: SaveProjectNavbarAction | undefined) => {
@@ -19,7 +20,8 @@ const useNavbarSaveProjectBtn = (saveProject: SaveProjectNavbarAction | undefine
                               dataId="navbar-save-project-btn"
                               dataTestId="navbar-save-project-btn"
                               dataIntercomId="Save project button"
-                              label={!isMobile ? label : undefined}
+                              icon={isMobile ? <Icon icon={AvailableIcons.faCheck} /> : undefined}
+                              label={isMobile ? <VisuallyHiddenLabel>{label}</VisuallyHiddenLabel> : label}
                               variant={ButtonVariant.primary}
                               onClick={saveProject.onClick}
                               disabled={saveProject.disabled}

@@ -168,12 +168,12 @@ const MainContent = ({ projectConfig }: MainContentProps) => {
     }, []);
 
     const handleBackClick = useCallback(() => {
-        if (isNewProject) {
+        if (isNewProject && isDocumentLoaded) {
             setCreateProjectDialogMode('leave');
             return;
         }
         onBack();
-    }, [isNewProject, onBack]);
+    }, [isDocumentLoaded, isNewProject, onBack]);
 
     const handleLeaveWithoutSaving = useCallback(() => {
         setCreateProjectDialogMode(null);
@@ -240,6 +240,9 @@ const MainContent = ({ projectConfig }: MainContentProps) => {
             .catch((err: Error) => {
                 // eslint-disable-next-line no-console
                 console.log(`[${MainContent.name}]`, err);
+                if (projectConfig.isNewProject) {
+                    setLoadDocumentError({ isOpen: true, error: getLoadDocumentError(err) });
+                }
                 return err;
             });
     }, [projectConfig.onProjectInfoRequested, projectConfig.projectId, projectConfig]);

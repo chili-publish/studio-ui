@@ -156,6 +156,29 @@ describe('New project from template', () => {
         });
     });
 
+    describe('loading failures', () => {
+        it('shows the project error dialog when the template info request fails', async () => {
+            await renderMainContent(
+                createProjectConfig({ onProjectInfoRequested: () => Promise.reject(new Error('info failed')) }),
+            );
+
+            expect(await screen.findByText('Project error')).toBeInTheDocument();
+            expect(sdkMocks.loadAndCreateProject).not.toHaveBeenCalled();
+            expect(screen.queryByRole('button', { name: 'Create' })).not.toBeInTheDocument();
+        });
+
+        it('goes back directly when back is clicked before the template has loaded', async () => {
+            const user = userEvent.setup();
+            sdkMocks.loadAndCreateProject.mockReturnValue(new Promise(jest.fn()));
+            await renderMainContent(createProjectConfig());
+
+            await user.click(await screen.findByTestId(/back-btn/i));
+
+            expect(onBackMock).toHaveBeenCalled();
+            expect(screen.queryByText(/hasn't been saved yet/i)).not.toBeInTheDocument();
+        });
+    });
+
     describe('create project dialog', () => {
         it('prefills the template name and confirms with the trimmed name and the document loaded from the template', async () => {
             const user = userEvent.setup();
