@@ -448,9 +448,14 @@ const MainContent = ({ projectConfig }: MainContentProps) => {
     }, [dispatch, projectConfig.graFxStudioEnvironmentApiBaseUrl]);
 
     const newProjectTemplateId = projectConfig.isNewProject ? currentProject?.template?.id : undefined;
+    const isProjectInfoResolved = !!currentProject;
 
     useEffect(() => {
         const loadDocument = async () => {
+            if (projectConfig.isNewProject && isProjectInfoResolved && !newProjectTemplateId) {
+                setLoadDocumentError({ isOpen: true, error: LoadDocumentError.TECHNICAL_ERROR });
+                return;
+            }
             if (!fetchedDocument) return;
             if (projectConfig.isNewProject && !newProjectTemplateId) return;
 
@@ -485,7 +490,7 @@ const MainContent = ({ projectConfig }: MainContentProps) => {
 
         loadDocument();
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [fetchedDocument, loadConnectors, newProjectTemplateId]);
+    }, [fetchedDocument, isProjectInfoResolved, loadConnectors, newProjectTemplateId]);
 
     useEffect(() => {
         if (!multiLayoutMode && isDocumentLoaded) zoomToPage();

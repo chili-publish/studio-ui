@@ -167,6 +167,26 @@ describe('New project from template', () => {
             expect(screen.queryByRole('button', { name: 'Create' })).not.toBeInTheDocument();
         });
 
+        it('shows the project error dialog when the template info resolves without a template id', async () => {
+            await renderMainContent(
+                createProjectConfig({
+                    onProjectInfoRequested: () =>
+                        Promise.resolve({ id: '', name: 'Template name', template: { id: '' } }),
+                }),
+            );
+
+            expect(await screen.findByText('Project error')).toBeInTheDocument();
+            expect(sdkMocks.loadAndCreateProject).not.toHaveBeenCalled();
+        });
+
+        it('keeps waiting without an error while the template info is pending', async () => {
+            await renderMainContent(createProjectConfig({ onProjectInfoRequested: () => new Promise(jest.fn()) }));
+
+            await waitFor(() => expect(screen.getByRole('button', { name: 'Save project' })).toBeDisabled());
+            expect(screen.queryByText('Project error')).not.toBeInTheDocument();
+            expect(sdkMocks.loadAndCreateProject).not.toHaveBeenCalled();
+        });
+
         it('goes back directly when back is clicked before the template has loaded', async () => {
             const user = userEvent.setup();
             sdkMocks.loadAndCreateProject.mockReturnValue(new Promise(jest.fn()));
