@@ -4,6 +4,7 @@ import { APP_WRAPPER_ID } from '../../utils/constants';
 import { getDataIdForSUI, getDataTestIdForSUI } from '../../utils/dataIds';
 import { useUITranslations } from '../../core/hooks/useUITranslations';
 import { LoadDocumentError } from '../../types/types';
+import { getLoadDocumentErrorMessage } from '../../utils/loadDocumentErrorMapper';
 import { MessageWrapper, TitleWrapper } from './LoadDocumentErrorDialog.styles';
 
 interface LoadDocumentErrorDialogProps {
@@ -50,6 +51,28 @@ const LoadDocumentErrorDialog = ({ loadDocumentError, goBack }: LoadDocumentErro
             return getUITranslation(
                 ['modals', 'loadDocumentError', 'formatError', 'description'],
                 "It seems like this project is corrupt and can't be loaded. For further assistance, please contact your Admin.",
+            );
+        }
+        const specificMessage = getLoadDocumentErrorMessage(error) ?? '';
+        if (error === LoadDocumentError.NO_DOCUMENT_ERROR) {
+            return getUITranslation(['modals', 'loadDocumentError', 'noDocumentError', 'description'], specificMessage);
+        }
+        if (error === LoadDocumentError.COMPONENT_NO_VERSIONS_ERROR) {
+            return getUITranslation(
+                ['modals', 'loadDocumentError', 'componentNoVersionsError', 'description'],
+                specificMessage,
+            );
+        }
+        if (error === LoadDocumentError.COMPONENT_VERSIONS_REQUEST_ERROR) {
+            return getUITranslation(
+                ['modals', 'loadDocumentError', 'componentVersionsRequestError', 'description'],
+                specificMessage,
+            );
+        }
+        if (error === LoadDocumentError.COMPONENTS_CONNECTOR_UNAVAILABLE_ERROR) {
+            return getUITranslation(
+                ['modals', 'loadDocumentError', 'componentsConnectorUnavailableError', 'description'],
+                specificMessage,
             );
         }
         return getUITranslation(
