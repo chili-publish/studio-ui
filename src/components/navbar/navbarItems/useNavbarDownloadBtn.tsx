@@ -17,8 +17,9 @@ const useNavbarDownloadBtn = (onDownloadPanelOpen: () => void, isSandBoxMode?: b
         isSandBoxMode ? 'Export' : 'Download',
     );
     const label = translatedLabel || (isSandBoxMode ? 'Export' : 'Download');
+    // In run mode (sandbox), a pinned saved version is only previewed, so it can't be exported.
     const isVisible = isSandBoxMode
-        ? isDownloadBtnVisible && !projectConfig.componentMode
+        ? isDownloadBtnVisible && !projectConfig.componentMode && !projectConfig.isVersionPinned
         : isDownloadBtnVisible && userInterfaceOutputSettings?.length !== 0;
 
     const navbarItem = useMemo(

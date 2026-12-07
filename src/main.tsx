@@ -130,6 +130,8 @@ export default class StudioUI extends StudioUILoader {
      * @param userInterfaceID - The id of the user interface used to fetch output settings, when passed outputSettings is ignored.
      * @param sandboxMode - Flag to open the project in sandbox mode.
      * @param componentMode - Flag to notify the project is in component mode.
+     * @param isVersionPinned - Flag to notify the project is pinned to a specific version.
+     * @param versionTitle - Title of the pinned version.
      *
      * @param onSandboxModeToggle - Callback when user switches sandbox mode.
      * @param onProjectInfoRequested - Callback to get the project info.
@@ -172,6 +174,8 @@ export default class StudioUI extends StudioUILoader {
             featureFlagConfigURL,
             sandboxMode,
             componentMode,
+            isVersionPinned,
+            versionTitle,
             firstPartyIntegration,
             variableTranslations,
             uiTranslations,
@@ -247,6 +251,8 @@ export default class StudioUI extends StudioUILoader {
                 isDev: projectLoader.isDev,
                 sandboxMode: sandboxMode || false,
                 componentMode: componentMode || false,
+                isVersionPinned: isVersionPinned || false,
+                versionTitle,
                 onSandboxModeToggle,
                 onProjectInfoRequested: onProjectInfoRequested ?? projectLoader.onProjectInfoRequested,
                 onProjectDocumentRequested: onProjectDocumentRequested ?? projectLoader.onProjectDocumentRequested,

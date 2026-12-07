@@ -46,6 +46,9 @@ export interface ToolBarTranslations {
             label?: string;
         };
     };
+    versionPreview?: {
+        label?: string;
+    };
     undoBtn?: {
         tooltip?: string;
     };
