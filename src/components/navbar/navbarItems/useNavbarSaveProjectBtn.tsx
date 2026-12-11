@@ -20,7 +20,7 @@ const useNavbarSaveProjectBtn = (saveProject: SaveProjectNavbarAction | undefine
                               dataId="navbar-save-project-btn"
                               dataTestId="navbar-save-project-btn"
                               dataIntercomId="Save project button"
-                              icon={isMobile ? <Icon icon={AvailableIcons.faCheck} /> : undefined}
+                              icon={isMobile ? <Icon icon={AvailableIcons.faSave} /> : undefined}
                               label={isMobile ? <VisuallyHiddenLabel>{label}</VisuallyHiddenLabel> : label}
                               variant={ButtonVariant.primary}
                               onClick={saveProject.onClick}
