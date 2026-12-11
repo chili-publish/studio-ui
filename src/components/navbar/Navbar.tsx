@@ -7,7 +7,7 @@ import useDownloadPanel from './useDownloadPanel';
 import useNavbar from './useNavbar';
 
 const Navbar = (props: INavbar) => {
-    const { projectName, goBack, projectConfig, zoom, undoStackState, selectedLayoutId } = props;
+    const { projectName, goBack, projectConfig, zoom, undoStackState, selectedLayoutId, saveProject } = props;
 
     const { isDownloadPanelVisible, showDownloadPanel, hideDownloadPanel, handleDownload } = useDownloadPanel(
         projectConfig,
@@ -21,6 +21,7 @@ const Navbar = (props: INavbar) => {
         undoStackState,
         onBackClick: goBack,
         onDownloadPanelOpen: showDownloadPanel,
+        saveProject,
     });
 
     return (

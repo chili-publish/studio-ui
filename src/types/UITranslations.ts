@@ -114,6 +114,18 @@ export interface LoadDocumentErrorTranslations {
     technicalError?: {
         description?: string;
     };
+    noDocumentError?: {
+        description?: string;
+    };
+    componentNoVersionsError?: {
+        description?: string;
+    };
+    componentVersionsRequestError?: {
+        description?: string;
+    };
+    componentsConnectorUnavailableError?: {
+        description?: string;
+    };
     btnLabel?: string;
 }
 
@@ -125,6 +137,18 @@ export interface ModalsTranslations {
         cancelBtnLabel?: string;
     };
     loadDocumentError?: LoadDocumentErrorTranslations;
+    createProject?: {
+        title?: string;
+        nameLabel?: string;
+        namePlaceholder?: string;
+        emptyNameError?: string;
+        invalidNameError?: string;
+        cancelBtnLabel?: string;
+        dontSaveBtnLabel?: string;
+        createBtnLabel?: string;
+        saveProjectBtnLabel?: string;
+        leaveMessage?: string;
+    };
 }
 
 export interface ToastTranslations {

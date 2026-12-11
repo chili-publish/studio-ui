@@ -40,6 +40,9 @@ import { EngineVersionManager } from './version-manager';
     const sandboxMode = import.meta.env.VITE_SANDBOX_MODE === 'true';
     const templateId = import.meta.env.VITE_TEMPLATE_ID;
 
+    // New project mode: preview a template and ask for a name before a project exists
+    const newProjectMode = import.meta.env.VITE_NEW_PROJECT_MODE === 'true' || urlParams.get('newProject') === 'true';
+
     const baseUrl =
         import.meta.env.VITE_BASE_ENVIRONMENT_API_URL ??
         `https://${envName}.cpstaging.online/grafx/api/v1/environment/${envName}`; // Or different baseUrl
@@ -120,6 +123,46 @@ import { EngineVersionManager } from './version-manager';
                     id: templateId,
                 },
             }),
+        });
+    } else if (newProjectMode) {
+        const newProjectTemplateId = urlParams.get('templateId') ?? templateId;
+        const newProjectTemplateName = urlParams.get('templateName') ?? 'New project';
+        const newProjectTemplateManager = new TemplateManager(authToken, baseUrl, newProjectTemplateId);
+
+        StudioUI.studioUILoaderConfig({
+            ...baseConfig,
+            projectId: undefined,
+            projectName: newProjectTemplateName,
+            isNewProject: true,
+            uiOptions: {
+                ...baseConfig.uiOptions,
+                widgets: {
+                    ...baseConfig.uiOptions.widgets,
+                    downloadButton: { visible: false },
+                    backButton: {
+                        visible: true,
+                        // eslint-disable-next-line no-console
+                        event: () => console.log('Back requested'),
+                    },
+                },
+            },
+            onProjectInfoRequested: async () => ({
+                id: '',
+                name: newProjectTemplateName,
+                template: { id: newProjectTemplateId },
+            }),
+            onProjectDocumentRequested: async () =>
+                JSON.stringify(await newProjectTemplateManager.getTemplateDocumentAsString()),
+            onSave: async (name: string, documentJson: string) => {
+                // eslint-disable-next-line no-console
+                console.log('onSave called', { name, documentLength: documentJson.length, documentJson });
+                await new Promise((resolve) => {
+                    setTimeout(resolve, 1500);
+                });
+                if (urlParams.get('saveError') === 'true') {
+                    throw new Error('Simulated save error');
+                }
+            },
         });
     } else {
         // Regular mode configuration + integration tests

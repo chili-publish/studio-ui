@@ -19,7 +19,7 @@ describe('useLayoutProperties', () => {
         isReadOnly: false,
     });
 
-    const mockLayout: LayoutPropertiesType = {
+    const mockLayout: NonNullable<LayoutPropertiesType> = {
         id: 'layout1',
         name: 'Test Layout',
         displayName: 'Test Layout',
@@ -50,6 +50,7 @@ describe('useLayoutProperties', () => {
             minHeight: 200,
             maxHeight: 2000,
         },
+        layerProperties: [],
     };
 
     const mockActivePageDetails: PageSize = {
@@ -126,6 +127,7 @@ describe('useLayoutProperties', () => {
                 minHeight: undefined,
                 maxHeight: undefined,
             },
+            layerProperties: [],
         };
 
         const { result } = renderHookWithProviders(() =>
