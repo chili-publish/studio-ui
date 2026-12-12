@@ -31,7 +31,7 @@ const StudioNavbar = (props: INavbar) => {
     useEffect(() => {
         const handleShortcut = (e: KeyboardEvent) => {
             // Export is hidden while a saved version is previewed, so the shortcut does nothing then.
-            if (e.metaKey && e.key.toLowerCase() === 'e' && !projectConfig.isVersionPinned) {
+            if (e.metaKey && e.key.toLowerCase() === 'e' && !projectConfig.pinnedVersion?.title) {
                 if (isDownloadPanelVisible) {
                     hideDownloadPanel();
                 } else {
@@ -47,7 +47,7 @@ const StudioNavbar = (props: INavbar) => {
             document.removeEventListener('keydown', handleShortcut);
             iframe?.removeEventListener('keydown', handleShortcut);
         };
-    }, [hideDownloadPanel, iframe, isDownloadPanelVisible, showDownloadPanel, projectConfig.isVersionPinned]);
+    }, [hideDownloadPanel, iframe, isDownloadPanelVisible, showDownloadPanel, projectConfig.pinnedVersion?.title]);
 
     return (
         <StyledNavbar

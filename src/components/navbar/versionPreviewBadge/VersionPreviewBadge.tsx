@@ -10,7 +10,7 @@ const VersionPreviewBadge = () => {
     const { projectConfig } = useUiConfigContext();
     const { getUITranslation } = useUITranslations();
 
-    if (!projectConfig.sandboxMode || !projectConfig.isVersionPinned) return null;
+    if (!projectConfig.sandboxMode || !projectConfig.pinnedVersion?.title) return null;
 
     return (
         <BadgeWrapper
@@ -22,7 +22,9 @@ const VersionPreviewBadge = () => {
                 <Icon icon={AvailableIcons.faEye} height="0.75rem" />
                 {getUITranslation(['toolBar', 'versionPreview', 'label'], 'Preview')}
                 <span>•</span>
-                <VersionTitle title={projectConfig.versionTitle}>{projectConfig.versionTitle}</VersionTitle>
+                <VersionTitle title={projectConfig.pinnedVersion?.title}>
+                    {projectConfig.pinnedVersion?.title}
+                </VersionTitle>
             </Badge>
         </BadgeWrapper>
     );

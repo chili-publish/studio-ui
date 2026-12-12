@@ -51,8 +51,7 @@ export type ProjectConfig = {
     graFxStudioEnvironmentApiBaseUrl: string;
     sandboxMode?: boolean;
     componentMode?: boolean;
-    isVersionPinned?: boolean;
-    versionTitle?: string;
+    pinnedVersion?: PinnedVersion;
     /** Mirrors loader dev mode; when true, feature flag checks treat all flags as enabled. */
     isDev?: boolean;
     featureFlagConfigURL?: string;
@@ -127,6 +126,8 @@ export interface UiOptions {
 }
 
 export type OutputSettings = { [K in DownloadFormats]?: boolean };
+
+export type PinnedVersion = { title?: string };
 
 // TODO: Remove this override when environment client API types are properly aligned
 // This type combines OutputSettings and UserInterfaceOutputSettings from environment client API
@@ -294,8 +295,7 @@ export interface IStudioUILoaderConfig {
     isDev?: boolean;
     selector: string;
     projectId?: string;
-    isVersionPinned?: boolean;
-    versionTitle?: string;
+    pinnedVersion?: PinnedVersion;
     graFxStudioEnvironmentApiBaseUrl: string;
     authToken: string;
     projectName?: string;
