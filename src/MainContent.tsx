@@ -46,6 +46,8 @@ import { useMediaConnectors } from './editor/useMediaConnectors';
 import { useAppDispatch, useAppSelector } from './store';
 import { incrementDocumentRefreshCount, setConfiguration } from './store/reducers/documentReducer';
 import { LoadDocumentError, Project, ProjectConfig } from './types/types';
+import CreateProjectModal, { CreateProjectModalMode } from './components/createProjectModal/CreateProjectModal';
+import { getLoadDocumentError } from './utils/loadDocumentErrorMapper';
 import { useDataRowExceptionHandler } from './hooks/useDataRowExceptionHandler';
 import { APP_WRAPPER_ID } from './utils/constants';
 import { useDirection } from './hooks/useDirection';
@@ -66,6 +68,17 @@ import { useRichTextInjection } from './hooks/useRichTextInjection';
 import { selectIsIntegration } from './store/reducers/appConfigReducer';
 
 const EDITOR_ID = 'studio-ui-chili-editor';
+
+const generateDocumentJson = async (): Promise<string> => {
+    const { data } = await window.StudioUISDK.document.getCurrentState();
+
+    if (!data) {
+        throw new Error('Document data is empty');
+    }
+
+    return data;
+};
+
 interface MainContentProps {
     projectConfig: ProjectConfig;
 }
@@ -102,7 +115,7 @@ const MainContent = ({ projectConfig }: MainContentProps) => {
     const { subscriber: eventSubscriber } = useSubscriberContext();
 
     const enableAutoSaveRef = useRef(false);
-
+    const newProjectDocumentJsonRef = useRef<string | null>(null);
     const isMobileSize = useMobileSize();
     const isTabletSize = useTabletSize();
 
@@ -126,17 +139,46 @@ const MainContent = ({ projectConfig }: MainContentProps) => {
         updateDirection(initialDirection);
     }, [projectConfig.uiOptions.uiDirection, updateDirection]);
 
-    const saveDocumentDebounced = useDebounce(() =>
-        projectConfig.onProjectSave(async () => {
-            const { data } = await window.StudioUISDK.document.getCurrentState();
+    const saveDocumentDebounced = useDebounce(() => projectConfig.onProjectSave(generateDocumentJson));
 
-            if (!data) {
-                throw new Error('Document data is empty');
+    const { onSave: onSaveNewProject, onBack, isNewProject } = projectConfig;
+    const [createProjectDialogMode, setCreateProjectDialogMode] = useState<CreateProjectModalMode | null>(null);
+
+    const handleCreateProject = useCallback(
+        async (name: string) => {
+            if (!onSaveNewProject) {
+                throw new Error('onSave callback was not provided');
             }
-
-            return data;
-        }),
+            const documentJson = newProjectDocumentJsonRef.current;
+            if (!documentJson) {
+                throw new Error('The template has not finished loading');
+            }
+            await onSaveNewProject(name, documentJson);
+            setCreateProjectDialogMode(null);
+        },
+        [onSaveNewProject],
     );
+
+    const handleOpenSaveProjectDialog = useCallback(() => {
+        setCreateProjectDialogMode((currentMode) => currentMode ?? 'create');
+    }, []);
+
+    const handleCloseCreateProjectDialog = useCallback(() => {
+        setCreateProjectDialogMode(null);
+    }, []);
+
+    const handleBackClick = useCallback(() => {
+        if (isNewProject && isDocumentLoaded) {
+            setCreateProjectDialogMode('leave');
+            return;
+        }
+        onBack();
+    }, [isDocumentLoaded, isNewProject, onBack]);
+
+    const handleLeaveWithoutSaving = useCallback(() => {
+        setCreateProjectDialogMode(null);
+        onBack();
+    }, [onBack]);
 
     const {
         pendingAuthentications,
@@ -178,7 +220,8 @@ const MainContent = ({ projectConfig }: MainContentProps) => {
 
     useEffect(() => {
         const unsubscriber = sdkRef?.config.events.onUndoStackStateChanged.registerCallback(async (stack) => {
-            const shouldSaveDocument = enableAutoSaveRef.current === true && !projectConfig.sandboxMode;
+            const shouldSaveDocument =
+                enableAutoSaveRef.current === true && !projectConfig.sandboxMode && !projectConfig.isNewProject;
             if ((stack.canUndo || stack.canRedo) && shouldSaveDocument) {
                 saveDocumentDebounced();
             }
@@ -197,6 +240,9 @@ const MainContent = ({ projectConfig }: MainContentProps) => {
             .catch((err: Error) => {
                 // eslint-disable-next-line no-console
                 console.log(`[${MainContent.name}]`, err);
+                if (projectConfig.isNewProject) {
+                    setLoadDocumentError({ isOpen: true, error: getLoadDocumentError(err) });
+                }
                 return err;
             });
     }, [projectConfig.onProjectInfoRequested, projectConfig.projectId, projectConfig]);
@@ -401,14 +447,35 @@ const MainContent = ({ projectConfig }: MainContentProps) => {
         );
     }, [dispatch, projectConfig.graFxStudioEnvironmentApiBaseUrl]);
 
+    const newProjectTemplateId = projectConfig.isNewProject ? currentProject?.template?.id : undefined;
+    const isProjectInfoResolved = !!currentProject;
+
     useEffect(() => {
         const loadDocument = async () => {
+            if (projectConfig.isNewProject && isProjectInfoResolved && !newProjectTemplateId) {
+                setLoadDocumentError({ isOpen: true, error: LoadDocumentError.TECHNICAL_ERROR });
+                return;
+            }
             if (!fetchedDocument) return;
+            if (projectConfig.isNewProject && !newProjectTemplateId) return;
 
             try {
                 await injectRichTextRules();
 
-                const result = await window.StudioUISDK.document.load(fetchedDocument);
+                if (projectConfig.isNewProject && newProjectTemplateId) {
+                    await window.StudioUISDK.configuration.setValue(
+                        WellKnownConfigurationKeys.GraFxStudioTemplateId,
+                        newProjectTemplateId,
+                    );
+                }
+
+                const result = projectConfig.isNewProject
+                    ? await window.StudioUISDK.document.loadAndCreateProject(fetchedDocument)
+                    : await window.StudioUISDK.document.load(fetchedDocument);
+
+                if (projectConfig.isNewProject && result.success) {
+                    newProjectDocumentJsonRef.current = await generateDocumentJson();
+                }
                 setIsDocumentLoaded(result.success);
 
                 loadConnectors();
@@ -417,36 +484,43 @@ const MainContent = ({ projectConfig }: MainContentProps) => {
                     setDataSource(res.parsedData ?? undefined);
                 });
             } catch (err: unknown) {
-                const errorCode = ((err as Error).cause as { name: string; message: string })?.name;
-                if (errorCode === '303011') {
-                    setLoadDocumentError({ isOpen: true, error: LoadDocumentError.PARSING_ERROR });
-                } else if (errorCode === '303012') {
-                    setLoadDocumentError({ isOpen: true, error: LoadDocumentError.FORMAT_ERROR });
-                } else if (errorCode === '303001') {
-                    setLoadDocumentError({ isOpen: true, error: LoadDocumentError.VERSION_ERROR });
-                } else {
-                    setLoadDocumentError({ isOpen: true, error: LoadDocumentError.TECHNICAL_ERROR });
-                }
+                setLoadDocumentError({ isOpen: true, error: getLoadDocumentError(err) });
             }
         };
 
         loadDocument();
-    }, [fetchedDocument, loadConnectors]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [fetchedDocument, isProjectInfoResolved, loadConnectors, newProjectTemplateId]);
 
     useEffect(() => {
         if (!multiLayoutMode && isDocumentLoaded) zoomToPage();
     }, [isDocumentLoaded, multiLayoutMode, zoomToPage]);
 
+    const isSaveProjectDisabled = !isDocumentLoaded || !!loadDocumentError?.isOpen;
+
     const navbarProps = useMemo(
         () => ({
             projectName: currentProject?.name || projectConfig.projectName || '',
-            goBack: projectConfig.onBack,
+            goBack: handleBackClick,
             projectConfig,
             undoStackState,
             zoom: currentZoom,
             selectedLayoutId: currentSelectedLayout?.id ?? null,
+            saveProject: isNewProject
+                ? { onClick: handleOpenSaveProjectDialog, disabled: isSaveProjectDisabled }
+                : undefined,
         }),
-        [currentProject?.name, projectConfig, undoStackState, currentZoom, currentSelectedLayout?.id],
+        [
+            currentProject?.name,
+            projectConfig,
+            undoStackState,
+            currentZoom,
+            currentSelectedLayout?.id,
+            handleBackClick,
+            handleOpenSaveProjectDialog,
+            isNewProject,
+            isSaveProjectDisabled,
+        ],
     );
 
     const layoutSectionUIOptions = {
@@ -540,6 +614,18 @@ const MainContent = ({ projectConfig }: MainContentProps) => {
                             </MainContentContainer>
                         </UserInterfaceDetailsContextProvider>
                         <LoadDocumentErrorDialog loadDocumentError={loadDocumentError} goBack={projectConfig?.onBack} />
+                        {projectConfig.isNewProject &&
+                        isDocumentLoaded &&
+                        !loadDocumentError?.isOpen &&
+                        createProjectDialogMode ? (
+                            <CreateProjectModal
+                                defaultName={projectConfig.projectName || currentProject?.name || ''}
+                                mode={createProjectDialogMode}
+                                onCreate={handleCreateProject}
+                                onClose={handleCloseCreateProjectDialog}
+                                onLeaveWithoutSaving={handleLeaveWithoutSaving}
+                            />
+                        ) : null}
                         {pendingAuthentications.length > 0 &&
                             pendingAuthentications.map((authFlow) => (
                                 <ConnectorAuthenticationModal

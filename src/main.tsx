@@ -120,6 +120,8 @@ export default class StudioUI extends StudioUILoader {
      * @param projectUploadUrl - Environment API url to upload the project.
      * @param projectId - The id of the project to load.
      * @param projectName - The name of the project to load.
+     * @param isNewProject - Flag to preview a template and ask for a project name before the project exists.
+     * @param onSave - Callback with the confirmed name and the template document JSON. The host creates the project and stores the document.
      * @param graFxStudioEnvironmentApiBaseUrl - Environment API url to get the project info.
      * @param editorLink - Url to the engine /web folder
      * @param authToken - Environment API authentication token.
@@ -161,6 +163,8 @@ export default class StudioUI extends StudioUILoader {
             projectUploadUrl,
             projectId,
             projectName,
+            isNewProject,
+            onSave,
             graFxStudioEnvironmentApiBaseUrl,
             isDev,
             editorLink,
@@ -235,6 +239,8 @@ export default class StudioUI extends StudioUILoader {
             {
                 projectId,
                 projectName,
+                isNewProject,
+                onSave,
                 userInterfaceID,
                 userInterfaceFormBuilderData,
                 graFxStudioEnvironmentApiBaseUrl,

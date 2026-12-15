@@ -40,11 +40,19 @@ export enum LoadDocumentError {
     FORMAT_ERROR = 'FORMAT_ERROR',
     VERSION_ERROR = 'VERSION_ERROR',
     TECHNICAL_ERROR = 'TECHNICAL_ERROR',
+    NO_DOCUMENT_ERROR = 'NO_DOCUMENT_ERROR',
+    COMPONENT_NO_VERSIONS_ERROR = 'COMPONENT_NO_VERSIONS_ERROR',
+    COMPONENT_VERSIONS_REQUEST_ERROR = 'COMPONENT_VERSIONS_REQUEST_ERROR',
+    COMPONENTS_CONNECTOR_UNAVAILABLE_ERROR = 'COMPONENTS_CONNECTOR_UNAVAILABLE_ERROR',
 }
 
 export type ProjectConfig = {
     projectId?: string;
     projectName?: string;
+    /** Preview a template and ask for a name before a project exists. */
+    isNewProject?: boolean;
+    /** Called on confirm for a new project. The host creates the project and stores the document. */
+    onSave?: (name: string, documentJson: string) => Promise<void>;
     uiOptions: UiOptions;
     outputSettings: OutputSettings;
     userInterfaceID?: string;
@@ -295,6 +303,10 @@ export interface IStudioUILoaderConfig {
     graFxStudioEnvironmentApiBaseUrl: string;
     authToken: string;
     projectName?: string;
+    /** Preview a template and ask for a name before a project exists. */
+    isNewProject?: boolean;
+    /** Called on confirm for a new project. The host creates the project and stores the document. */
+    onSave?: (name: string, documentJson: string) => Promise<void>;
     refreshTokenAction?: () => Promise<string | Error>;
     uiOptions?: UiOptions;
     userInterfaceID?: string;

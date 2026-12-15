@@ -51,6 +51,18 @@ export const NavbarLabel = styled.span<{ hideOnMobile?: boolean }>`
     ${labelStyle};
 `;
 
+export const VisuallyHiddenLabel = styled.span`
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+`;
+
 export const NavbarGroup = styled.div<{ withGap?: boolean }>`
     display: flex;
     align-items: center;
