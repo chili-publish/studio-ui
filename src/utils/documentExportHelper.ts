@@ -66,6 +66,7 @@ export const exportDocument = async (
             const queryString = window.location.search;
             const urlParams = new URLSearchParams(queryString);
             engineVersion = urlParams.get('engine');
+            engineVersion = engineVersion?.toLowerCase() === 'latest' ? 'main' : engineVersion;
             const engineCommitSha = urlParams.get('engineCommitSha');
             if (engineVersion) {
                 if (/^\d+$/.test(engineVersion)) {
