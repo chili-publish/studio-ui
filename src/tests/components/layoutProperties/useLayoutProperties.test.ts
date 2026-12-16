@@ -23,7 +23,6 @@ describe('useLayoutProperties', () => {
         id: 'layout1',
         name: 'Test Layout',
         displayName: 'Test Layout',
-        layerProperties: [],
         width: createMockPropertyState(500),
         height: createMockPropertyState(800),
         animated: createMockPropertyState(false),
@@ -104,7 +103,6 @@ describe('useLayoutProperties', () => {
             height: createMockPropertyState(800),
             animated: createMockPropertyState(false),
             intent: createMockPropertyState(LayoutIntent.digitalStatic),
-            layerProperties: [],
             unit: createMockPropertyState('px' as MeasurementUnit),
             fillColor: createMockPropertyState({
                 type: ColorUsageType.local,

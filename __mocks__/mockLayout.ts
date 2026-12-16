@@ -81,7 +81,6 @@ export const mockLayout: Layout = {
         minHeight: 100,
         maxHeight: 1000,
     },
-    layerProperties: [],
 };
 export const mockLayouts: LayoutListItemType[] = [
     {
