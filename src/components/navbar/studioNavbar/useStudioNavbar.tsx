@@ -9,6 +9,7 @@ import useNavbarModeToggle from '../navbarItems/useNavbarModeToggle';
 import useNavbarUndoRedoItems from '../navbarItems/useNavbarUndoRedo';
 import useNavbarZoom from '../navbarItems/useNavbarZoom';
 import useUserInterfaceSelector from '../navbarItems/useUserInterfaceSelector';
+import VersionPreviewBadge from '../versionPreviewBadge/VersionPreviewBadge';
 
 interface INavbar {
     projectName: string;
@@ -47,13 +48,13 @@ const useStudioNavbar = ({
             content: (
                 <NavbarGroup>
                     <NavbarText aria-label={`Project: ${projectName}`}>{decodeURI(projectName)}</NavbarText>
+                    <VersionPreviewBadge />
                 </NavbarGroup>
             ),
             styles: { margin: 'auto' },
         }),
         [projectName],
     );
-
     const navbarItems = useMemo((): NavbarItemType[] => {
         const items = [
             menuNavbarItem,
