@@ -242,12 +242,12 @@ const useDataSourceVariable = (props: IUseDataSourceVariable) => {
     }, [connectorReady, variable.entryId]);
 
     useEffect(() => {
-        if (variable.value && !isInjected(variable.value)) {
+        // a variable without a source (not configured yet) has no `value`
+        if (!variable.value || !isInjected(variable.value)) {
             return;
         }
 
-        const injectedVariable = variable.value as InjectedDataSourceVariableSource;
-        rowKeyNameRef.current = injectedVariable.itemIdPropertyName;
+        rowKeyNameRef.current = variable.value.itemIdPropertyName;
 
         // for injected source, load data when component open as the data is injected manually by the user
         // and there is no event to trigger the data reload
@@ -286,7 +286,7 @@ const useDataSourceVariable = (props: IUseDataSourceVariable) => {
 
     // when data changes triggered by undo-redo or other actions, update the selected value of injected source type variable
     useEffect(() => {
-        if (variable.value && !isInjected(variable.value)) {
+        if (!variable.value || !isInjected(variable.value)) {
             return;
         }
         updateSelectedValueForInjectedSource(variable.entryId);

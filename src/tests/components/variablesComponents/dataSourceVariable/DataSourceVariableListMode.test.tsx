@@ -229,6 +229,12 @@ describe('DataSourceVariableListMode', () => {
 
             expect(container.querySelector('[role="combobox"]')).not.toBeInTheDocument();
         });
+
+        it('renders nothing for a variable without a source', () => {
+            const { container } = renderComponent(createVariable({ value: undefined }), undefined);
+
+            expect(container.querySelector('[role="combobox"]')).not.toBeInTheDocument();
+        });
     });
 
     describe('help text', () => {
