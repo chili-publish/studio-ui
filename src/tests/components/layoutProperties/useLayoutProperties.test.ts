@@ -23,6 +23,7 @@ describe('useLayoutProperties', () => {
         id: 'layout1',
         name: 'Test Layout',
         displayName: 'Test Layout',
+        layerProperties: [],
         width: createMockPropertyState(500),
         height: createMockPropertyState(800),
         animated: createMockPropertyState(false),
@@ -103,6 +104,7 @@ describe('useLayoutProperties', () => {
             height: createMockPropertyState(800),
             animated: createMockPropertyState(false),
             intent: createMockPropertyState(LayoutIntent.digitalStatic),
+            layerProperties: [],
             unit: createMockPropertyState('px' as MeasurementUnit),
             fillColor: createMockPropertyState({
                 type: ColorUsageType.local,
@@ -142,6 +144,7 @@ describe('useLayoutProperties', () => {
             id: 'layout3',
             name: 'Test Layout 3',
             displayName: 'Test Layout 3',
+
             resizableByUser: {
                 enabled: true,
                 minWidth: 100,
@@ -163,6 +166,21 @@ describe('useLayoutProperties', () => {
             id: 'layout4',
             name: 'Test Layout 4',
             displayName: 'Test Layout 4',
+            width: createMockPropertyState(500),
+            height: createMockPropertyState(800),
+            animated: createMockPropertyState(false),
+            intent: createMockPropertyState(LayoutIntent.digitalStatic),
+            unit: createMockPropertyState('px' as MeasurementUnit),
+            fillColor: createMockPropertyState({
+                type: ColorUsageType.local,
+                color: {
+                    type: ColorType.rgb,
+                    r: 255,
+                    g: 255,
+                    b: 255,
+                },
+                opacity: 100,
+            }),
             resizableByUser: {
                 enabled: true,
                 minWidth: undefined,
