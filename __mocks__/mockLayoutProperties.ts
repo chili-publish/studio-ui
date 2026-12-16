@@ -32,4 +32,5 @@ export const mockLayoutProperties: LayoutPropertiesType = {
         minHeight: 100,
         maxHeight: 1000,
     },
+    layerProperties: [],
 };
