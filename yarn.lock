@@ -1325,10 +1325,10 @@
   resolved "https://npm.pkg.github.com/download/@chili-publish/grafx-shared-components/1.9.7/3b01ea39bf98747fe71b4d647a04c102bf248fc5#3b01ea39bf98747fe71b4d647a04c102bf248fc5"
   integrity sha512-+3SLNl51YZRFitAOC0qIxUpZU11RAw/uXfVWvaY+Wv4JrJpgiL+/rRkkJwrYsRSfTb89Bs+3UaWwMrb0oc6spw==
 
-"@chili-publish/studio-sdk@1.50.0-rc.1":
-  version "1.50.0-rc.1"
-  resolved "https://npm.pkg.github.com/download/@chili-publish/studio-sdk/1.50.0-rc.1/91c388c1f0121725e3e273a219fd169d61288b25#91c388c1f0121725e3e273a219fd169d61288b25"
-  integrity sha512-PIIRMaCYhyKZFR+W/qPNHTReSIF0O70lSyTDRHL3R3CSiVdNKIBY/wWvlUmicZEfydi5XLOYDfjte0Nrl9EzHw==
+"@chili-publish/studio-sdk@1.50.0":
+  version "1.50.0"
+  resolved "https://registry.yarnpkg.com/@chili-publish/studio-sdk/-/studio-sdk-1.50.0.tgz#910abb24bc0c79967aa27b262719451225422cc7"
+  integrity sha512-4j4kuksztSvHT77+cR2p2bJ0E38Mr2BaWZQJaFioX8+STPzPAb1hK6fUkEq2HY2k1JLfBNdMcPdgLmJEai5xCQ==
   dependencies:
     penpal "6.1.0"
 
