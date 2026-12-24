@@ -29,6 +29,13 @@
         "playwright-test": "playwright test",
         "playwright-mobile-test": "playwright test --project=mobile"
     },
+    "resolutions": {
+        "styled-components/postcss": "^8.5.23",
+        "**/@boundaries/elements/handlebars": "^4.7.10",
+        "jest-junit/uuid": "^11.1.1",
+        "**/jsdom/parse5": "8.1.1",
+        "**/@types/jsdom/parse5": "8.1.1"
+    },
     "dependencies": {
         "@babel/preset-env": "^7.28.6",
         "@chili-publish/environment-client-api": "0.31.59",
