@@ -1,7 +1,8 @@
-import EditorSDK from '@chili-publish/studio-sdk';
-import { fireEvent, render, screen } from '@testing-library/react';
+import EditorSDK, { ViewMode } from '@chili-publish/studio-sdk';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { mock } from 'jest-mock-extended';
+import { renderWithProviders } from '@tests/mocks/Provider';
 import AppProvider from '../../contexts/AppProvider';
 import ShortcutProvider from '../../contexts/ShortcutManager/ShortcutProvider';
 import { ProjectConfig } from '../../types/types';
@@ -18,13 +19,21 @@ describe('ShortcutProvider', () => {
         .mockImplementation()
         .mockReturnValue({ success: true, code: 200 });
 
+    mockSDK.canvas.setViewMode = mockSdkMethod()
+        .mockImplementation()
+        .mockResolvedValue({ success: true, status: 200, parsedData: null });
+
     window.StudioUISDK = mockSDK;
+
+    afterEach(() => {
+        jest.clearAllMocks();
+    });
 
     it('triggers the sandbox toggle shortcut', async () => {
         const user = userEvent.setup();
         const onSandboxModeToggleFn = mockSdkMethod();
         const projectConfig = { onSandboxModeToggle: onSandboxModeToggleFn } as unknown as ProjectConfig;
-        render(
+        renderWithProviders(
             <AppProvider isDocumentLoaded>
                 <ShortcutProvider
                     projectConfig={projectConfig}
@@ -43,7 +52,7 @@ describe('ShortcutProvider', () => {
     it('triggers undo shortcut', async () => {
         const onSandboxModeToggleFn = mockSdkMethod();
         const projectConfig = { onSandboxModeToggle: onSandboxModeToggleFn } as unknown as ProjectConfig;
-        render(
+        renderWithProviders(
             <AppProvider isDocumentLoaded>
                 <ShortcutProvider
                     projectConfig={projectConfig}
@@ -61,7 +70,7 @@ describe('ShortcutProvider', () => {
 
     it('triggers redo shortcut', async () => {
         const projectConfig = {} as unknown as ProjectConfig;
-        render(
+        renderWithProviders(
             <AppProvider isDocumentLoaded>
                 <ShortcutProvider
                     projectConfig={projectConfig}
@@ -80,7 +89,7 @@ describe('ShortcutProvider', () => {
     it('triggers zoom in shortcut', async () => {
         const projectConfig = {} as unknown as ProjectConfig;
         const zoom = 150;
-        render(
+        renderWithProviders(
             <AppProvider isDocumentLoaded>
                 <ShortcutProvider
                     projectConfig={projectConfig}
@@ -98,7 +107,7 @@ describe('ShortcutProvider', () => {
     it('triggers zoom out shortcut', async () => {
         const projectConfig = {} as unknown as ProjectConfig;
         const zoom = 120;
-        render(
+        renderWithProviders(
             <AppProvider isDocumentLoaded>
                 <ShortcutProvider
                     projectConfig={projectConfig}
@@ -111,5 +120,69 @@ describe('ShortcutProvider', () => {
         );
         fireEvent.keyDown(screen.getByText('This is a test'), { key: '-', ctrlKey: true });
         expect(mockSDK.canvas.setZoomPercentage).toHaveBeenCalledWith(zoom * 0.875);
+    });
+
+    it('triggers view mode toggle shortcut in sandbox mode when document is loaded', async () => {
+        const user = userEvent.setup();
+        const projectConfig = { sandboxMode: true } as unknown as ProjectConfig;
+        renderWithProviders(
+            <AppProvider isDocumentLoaded>
+                <ShortcutProvider
+                    projectConfig={projectConfig}
+                    zoom={100}
+                    undoStackState={{ canRedo: true, canUndo: true }}
+                >
+                    <h1>This is a test</h1>
+                </ShortcutProvider>
+            </AppProvider>,
+        );
+
+        await user.keyboard('w');
+        await waitFor(() => {
+            expect(mockSDK.canvas.setViewMode).toHaveBeenCalledWith(ViewMode.normal);
+        });
+
+        await user.keyboard('w');
+        await waitFor(() => {
+            expect(mockSDK.canvas.setViewMode).toHaveBeenCalledWith(ViewMode.preview);
+        });
+    });
+
+    it('does not trigger view mode toggle shortcut when not in sandbox mode', async () => {
+        const user = userEvent.setup();
+        const projectConfig = { sandboxMode: false } as unknown as ProjectConfig;
+        renderWithProviders(
+            <AppProvider isDocumentLoaded>
+                <ShortcutProvider
+                    projectConfig={projectConfig}
+                    zoom={100}
+                    undoStackState={{ canRedo: true, canUndo: true }}
+                >
+                    <h1>This is a test</h1>
+                </ShortcutProvider>
+            </AppProvider>,
+        );
+
+        await user.keyboard('w');
+        expect(mockSDK.canvas.setViewMode).not.toHaveBeenCalled();
+    });
+
+    it('does not trigger view mode toggle shortcut when document is not loaded', async () => {
+        const user = userEvent.setup();
+        const projectConfig = { sandboxMode: true } as unknown as ProjectConfig;
+        renderWithProviders(
+            <AppProvider isDocumentLoaded={false}>
+                <ShortcutProvider
+                    projectConfig={projectConfig}
+                    zoom={100}
+                    undoStackState={{ canRedo: true, canUndo: true }}
+                >
+                    <h1>This is a test</h1>
+                </ShortcutProvider>
+            </AppProvider>,
+        );
+
+        await user.keyboard('w');
+        expect(mockSDK.canvas.setViewMode).not.toHaveBeenCalled();
     });
 });

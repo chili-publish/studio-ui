@@ -6,9 +6,12 @@ import {
     Icon,
     useTheme,
 } from '@chili-publish/grafx-shared-components';
+import { ViewMode } from '@chili-publish/studio-sdk';
 import { useMemo, useState } from 'react';
 import { css } from 'styled-components';
 import { useUITranslations } from 'src/core/hooks/useUITranslations';
+import { useAppDispatch, useAppSelector } from '../../../store';
+import { selectViewMode, toggleViewMode } from '../../../store/reducers/canvasReducer';
 import { APP_WRAPPER_ID } from '../../../utils/constants';
 import { MenuOption } from '../Navbar.styles';
 import { getShortcut } from '../../../contexts/ShortcutManager/shortcuts';
@@ -23,6 +26,8 @@ interface NavbarMenuProps {
 
 const useNavbarMenu = ({ zoom, undoStackState, onBackClick }: NavbarMenuProps) => {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
+    const dispatch = useAppDispatch();
+    const viewMode = useAppSelector(selectViewMode);
     const { handleUndo, handleRedo } = useUndoRedo(undoStackState);
     const { zoomIn, zoomOut } = useZoom(zoom);
     const { panel } = useTheme();
@@ -307,8 +312,11 @@ const useNavbarMenu = ({ zoom, undoStackState, onBackClick }: NavbarMenuProps) =
                             <div>W</div>
                         </MenuOption>
                     ),
-                    isDisabled: true,
-                    onClick: () => null,
+                    isSelected: viewMode === ViewMode.preview,
+                    onClick: () => {
+                        dispatch(toggleViewMode());
+                        closeMenu();
+                    },
                 },
                 {
                     label: (
@@ -375,7 +383,7 @@ const useNavbarMenu = ({ zoom, undoStackState, onBackClick }: NavbarMenuProps) =
                 },
             ],
         }),
-        [zoomIn, zoomOut, getUITranslation],
+        [zoomIn, zoomOut, getUITranslation, viewMode, dispatch],
     );
 
     const menuItems = useMemo(
