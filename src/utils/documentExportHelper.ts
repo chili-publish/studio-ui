@@ -7,12 +7,54 @@ import {
     Variable,
     VariableType,
 } from '@chili-publish/studio-sdk';
+import { FetchError, ResponseError } from '@chili-publish/environment-client-api';
 import { DataConnectorConfiguration } from '../types/OutputGenerationTypes';
+import { TaskPollingRetryConfig } from '../types/TaskPollingTypes';
 import { ApiError, DownloadLinkResult } from '../types/types';
 import { getConnectorConfigurationOptions, getEnvId } from './connectors';
 import { EnvironmentApiService } from '../services/EnvironmentApiService';
 
 type TaskId = string;
+
+export const TASK_POLL_INTERVAL_MS = 2000;
+
+export const TASK_POLLING_RETRY_CONFIG: TaskPollingRetryConfig = {
+    retryableStatusCodes: [502, 503, 504],
+    retryDelaysMs: [TASK_POLL_INTERVAL_MS, TASK_POLL_INTERVAL_MS, TASK_POLL_INTERVAL_MS, 10000, 30000],
+};
+
+const wait = (delayMs: number) => new Promise<void>((resolve) => setTimeout(resolve, delayMs));
+
+export const isRetryableTaskError = (error: unknown): boolean => {
+    if (error instanceof FetchError) {
+        return true;
+    }
+    if (error instanceof ResponseError) {
+        return TASK_POLLING_RETRY_CONFIG.retryableStatusCodes.includes(error.response.status);
+    }
+    return false;
+};
+
+/**
+ * Fetches the task status, retrying transient gateway errors (502/503/504) and network errors
+ * following the delays defined in TASK_POLLING_RETRY_CONFIG. Throws the last error when retries are exhausted.
+ */
+const getTaskStatusWithRetry = async (
+    taskId: string,
+    environmentApiService: EnvironmentApiService,
+    retryIndex = 0,
+): ReturnType<EnvironmentApiService['getTaskStatus']> => {
+    try {
+        return await environmentApiService.getTaskStatus(taskId);
+    } catch (error) {
+        const nextDelayMs = TASK_POLLING_RETRY_CONFIG.retryDelaysMs[retryIndex];
+        if (nextDelayMs === undefined || !isRetryableTaskError(error)) {
+            throw error;
+        }
+        await wait(nextDelayMs);
+        return getTaskStatusWithRetry(taskId, environmentApiService, retryIndex + 1);
+    }
+};
 
 type StudioDownloadLinkResult = Omit<DownloadLinkResult, 'success' | 'parsedData'> | TaskId;
 
@@ -149,12 +191,12 @@ const startPollingOnEndpoint = async (taskId: string, environmentApiService: Env
         }
 
         // Use environment client API to get task status
-        const taskStatus = await environmentApiService.getTaskStatus(taskId);
+        const taskStatus = await getTaskStatusWithRetry(taskId, environmentApiService);
 
         if (taskStatus === null) {
             // Task is still in progress, wait and poll again
 
-            await new Promise((resolve) => setTimeout(resolve, 2000));
+            await wait(TASK_POLL_INTERVAL_MS);
             return await startPollingOnEndpoint(taskId, environmentApiService);
         }
 
