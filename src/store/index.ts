@@ -11,6 +11,7 @@ import panel from './reducers/panelReducer';
 import variable from './reducers/variableReducer';
 import frames from './reducers/frameReducer';
 import dataSourceVariable from './reducers/dataSourceVariableReducer';
+import canvas from './reducers/canvasReducer';
 
 const extraMiddlewares: Middleware[] = [errorHandlerMiddleware];
 
@@ -36,6 +37,7 @@ const rootReducer = combineReducers({
     variable,
     frames,
     dataSourceVariable,
+    canvas,
 });
 
 export type RootState = ReturnType<typeof rootReducer>;

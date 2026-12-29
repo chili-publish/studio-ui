@@ -45,6 +45,7 @@ import { useEditorAuthExpired } from './core/hooks/useEditorAuthExpired';
 import { useMediaConnectors } from './editor/useMediaConnectors';
 import { useAppDispatch, useAppSelector } from './store';
 import { incrementDocumentRefreshCount, setConfiguration } from './store/reducers/documentReducer';
+import { setViewMode } from './store/reducers/canvasReducer';
 import { LoadDocumentError, Project, ProjectConfig } from './types/types';
 import { useDataRowExceptionHandler } from './hooks/useDataRowExceptionHandler';
 import { APP_WRAPPER_ID } from './utils/constants';
@@ -338,6 +339,10 @@ const MainContent = ({ projectConfig }: MainContentProps) => {
             projectConfig.onProjectLoaded?.();
         });
 
+        const onViewModeChangedUnsubscribe = sdk.config.events.onViewModeChanged.registerCallback((viewMode) => {
+            dispatch(setViewMode(viewMode));
+        });
+
         // Connect to ths SDK
         window.StudioUISDK = sdk;
         window.SDK = sdk;
@@ -370,6 +375,7 @@ const MainContent = ({ projectConfig }: MainContentProps) => {
             iframeContainer?.remove();
             enableAutoSaveRef.current = false;
             onDocumentLoadedUnsubscribe();
+            onViewModeChangedUnsubscribe();
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [eventSubscriber, isIntegration]);

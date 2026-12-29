@@ -3,12 +3,15 @@ import { UiThemeProvider } from '@chili-publish/grafx-shared-components';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import selectEvent from 'react-select-event';
 import { mockUserInterface, mockUserInterface2 } from '@mocks/mockUserinterface';
-import { LayoutIntent } from '@chili-publish/studio-sdk';
+import EditorSDK, { LayoutIntent, ViewMode } from '@chili-publish/studio-sdk';
+import { mock } from 'jest-mock-extended';
+import { mockSdkMethod } from '@tests/utils/mockSdkMethod';
 import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from '@tests/mocks/Provider';
 import { EnvironmentApiService } from 'src/services/EnvironmentApiService';
 import { defaultOutputSettings, defaultPlatformUiOptions, FormBuilderType, ProjectConfig } from '../../types/types';
 import { getDataTestIdForSUI } from '../../utils/dataIds';
+import { APP_WRAPPER_ID } from '../../utils/constants';
 import StudioNavbar from '../../components/navbar/studioNavbar/StudioNavbar';
 import { UserInterfaceDetailsContextProvider } from '../../components/navbar/UserInterfaceDetailsContext';
 import { UiConfigContextProvider } from '../../contexts/UiConfigContext';
@@ -87,7 +90,9 @@ const renderTemplate = (prjConfig: Partial<ProjectConfig>) => {
                 layoutIntent={LayoutIntent.digitalAnimated}
             >
                 <UiThemeProvider theme="studio" mode="dark">
-                    <StudioNavbar {...navbarProps} />
+                    <div id={APP_WRAPPER_ID}>
+                        <StudioNavbar {...navbarProps} />
+                    </div>
                 </UiThemeProvider>
             </UserInterfaceDetailsContextProvider>
         </UiConfigContextProvider>,
@@ -149,6 +154,34 @@ describe('StudioNavbar', () => {
             expect(
                 screen.queryByTestId(getDataTestIdForSUI(`studio-navbar-item-user-interface`)),
             ).not.toBeInTheDocument();
+        });
+    });
+
+    it('should toggle preview mode from the hamburger menu', async () => {
+        const mockSDK = mock<EditorSDK>();
+        mockSDK.canvas.setViewMode = mockSdkMethod()
+            .mockImplementation()
+            .mockResolvedValue({ success: true, status: 200, parsedData: null });
+        window.StudioUISDK = mockSDK;
+
+        renderTemplate({
+            onFetchUserInterfaceDetails: fetchOutputSettings,
+            onFetchOutputSettings: fetchOutputSettings,
+        });
+
+        const menuButton = within(screen.getByTestId(getDataTestIdForSUI('studio-navbar-item-Menu'))).getByRole(
+            'button',
+        );
+        await user.click(menuButton);
+
+        const viewMenuItem = await screen.findByText('View');
+        await user.hover(viewMenuItem);
+
+        const previewModeOption = await screen.findByText('Preview mode');
+        await user.click(previewModeOption);
+
+        await waitFor(() => {
+            expect(mockSDK.canvas.setViewMode).toHaveBeenCalledWith(ViewMode.normal);
         });
     });
 });

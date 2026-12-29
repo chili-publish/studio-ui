@@ -1,5 +1,7 @@
 import { startTransition, useCallback, useEffect, useMemo } from 'react';
 import { useGetIframeAsync } from '@chili-publish/grafx-shared-components';
+import { useAppDispatch } from '../../store';
+import { toggleViewMode } from '../../store/reducers/canvasReducer';
 import { ProjectConfig } from '../../types/types';
 import { isMac } from './shortcuts';
 import useUndoRedo from './useUndoRedo';
@@ -20,6 +22,7 @@ function ShortcutProvider({ projectConfig, undoStackState, zoom, children }: Sho
         return [commandKey, 'shiftKey', 'altKey'];
     }, [commandKey]);
 
+    const dispatch = useAppDispatch();
     const { handleUndo, handleRedo } = useUndoRedo(undoStackState);
     const { zoomIn, zoomOut } = useZoom(zoom);
     const { isDocumentLoaded, selectedMode, updateSelectedMode, cleanRunningTasks } = useAppContext();
@@ -38,6 +41,13 @@ function ShortcutProvider({ projectConfig, undoStackState, zoom, children }: Sho
 
                     if (selectedMode === 'run') await cleanRunningTasks();
                     startTransition(() => projectConfig?.onSandboxModeToggle?.());
+                },
+            },
+            {
+                keys: 'w',
+                action: () => {
+                    if (!projectConfig.sandboxMode || !isDocumentLoaded) return;
+                    dispatch(toggleViewMode());
                 },
             },
             {
@@ -83,6 +93,7 @@ function ShortcutProvider({ projectConfig, undoStackState, zoom, children }: Sho
             zoomOut,
             commandKey,
             cleanRunningTasks,
+            dispatch,
         ],
     );
 
