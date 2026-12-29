@@ -19,7 +19,7 @@ describe('useLayoutProperties', () => {
         isReadOnly: false,
     });
 
-    const mockLayout: LayoutPropertiesType = {
+    const mockLayout: NonNullable<LayoutPropertiesType> = {
         id: 'layout1',
         name: 'Test Layout',
         displayName: 'Test Layout',
@@ -50,6 +50,7 @@ describe('useLayoutProperties', () => {
             minHeight: 200,
             maxHeight: 2000,
         },
+        layerProperties: [],
     };
 
     const mockActivePageDetails: PageSize = {
@@ -126,6 +127,7 @@ describe('useLayoutProperties', () => {
                 minHeight: undefined,
                 maxHeight: undefined,
             },
+            layerProperties: [],
         };
 
         const { result } = renderHookWithProviders(() =>
@@ -142,6 +144,7 @@ describe('useLayoutProperties', () => {
             id: 'layout3',
             name: 'Test Layout 3',
             displayName: 'Test Layout 3',
+
             resizableByUser: {
                 enabled: true,
                 minWidth: 100,
@@ -163,6 +166,21 @@ describe('useLayoutProperties', () => {
             id: 'layout4',
             name: 'Test Layout 4',
             displayName: 'Test Layout 4',
+            width: createMockPropertyState(500),
+            height: createMockPropertyState(800),
+            animated: createMockPropertyState(false),
+            intent: createMockPropertyState(LayoutIntent.digitalStatic),
+            unit: createMockPropertyState('px' as MeasurementUnit),
+            fillColor: createMockPropertyState({
+                type: ColorUsageType.local,
+                color: {
+                    type: ColorType.rgb,
+                    r: 255,
+                    g: 255,
+                    b: 255,
+                },
+                opacity: 100,
+            }),
             resizableByUser: {
                 enabled: true,
                 minWidth: undefined,

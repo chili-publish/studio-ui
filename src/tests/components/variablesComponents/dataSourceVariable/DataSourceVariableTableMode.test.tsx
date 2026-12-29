@@ -229,6 +229,12 @@ describe('DataSourceVariableTableMode', () => {
                 expect(screen.getByPlaceholderText('Choose a record')).toBeInTheDocument();
             });
         });
+
+        it('renders nothing for a variable without a source', () => {
+            renderComponent(createVariable({ value: undefined }), undefined);
+
+            expect(screen.queryByText('My Data Source')).not.toBeInTheDocument();
+        });
     });
 
     describe('help text', () => {
