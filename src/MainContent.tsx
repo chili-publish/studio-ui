@@ -115,7 +115,6 @@ const MainContent = ({ projectConfig }: MainContentProps) => {
     const { subscriber: eventSubscriber } = useSubscriberContext();
 
     const enableAutoSaveRef = useRef(false);
-    const newProjectDocumentJsonRef = useRef<string | null>(null);
     const isMobileSize = useMobileSize();
     const isTabletSize = useTabletSize();
 
@@ -149,10 +148,7 @@ const MainContent = ({ projectConfig }: MainContentProps) => {
             if (!onSaveNewProject) {
                 throw new Error('onSave callback was not provided');
             }
-            const documentJson = newProjectDocumentJsonRef.current;
-            if (!documentJson) {
-                throw new Error('The template has not finished loading');
-            }
+            const documentJson = await generateDocumentJson();
             await onSaveNewProject(name, documentJson);
             setCreateProjectDialogMode(null);
         },
@@ -473,9 +469,6 @@ const MainContent = ({ projectConfig }: MainContentProps) => {
                     ? await window.StudioUISDK.document.loadAndCreateProject(fetchedDocument)
                     : await window.StudioUISDK.document.load(fetchedDocument);
 
-                if (projectConfig.isNewProject && result.success) {
-                    newProjectDocumentJsonRef.current = await generateDocumentJson();
-                }
                 setIsDocumentLoaded(result.success);
 
                 loadConnectors();

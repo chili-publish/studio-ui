@@ -213,15 +213,16 @@ describe('New project from template', () => {
             await waitFor(() => expect(onSaveMock).toHaveBeenCalledWith('My project', documentJson));
         });
 
-        it('saves the document snapshot taken after loading, not the edits made before naming', async () => {
+        it('saves the current document state including edits made before naming', async () => {
             const user = userEvent.setup();
             await renderMainContent(createProjectConfig());
 
-            sdkMocks.getCurrentState.mockResolvedValue({ data: '{"document":"edited"}' });
+            const editedDocumentJson = '{"document":"edited"}';
+            sdkMocks.getCurrentState.mockResolvedValue({ data: editedDocumentJson });
             await openSaveProjectDialog(user);
             await user.click(await screen.findByRole('button', { name: 'Create' }));
 
-            await waitFor(() => expect(onSaveMock).toHaveBeenCalledWith('Template name', documentJson));
+            await waitFor(() => expect(onSaveMock).toHaveBeenCalledWith('Template name', editedDocumentJson));
         });
 
         it('does not call onSave for an empty name', async () => {
