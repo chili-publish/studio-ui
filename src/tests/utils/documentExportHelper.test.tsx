@@ -1,5 +1,11 @@
 import { DataSourceVariableSourceType, DownloadFormats, VariableType } from '@chili-publish/studio-sdk';
-import { addTrailingSlash, exportDocument } from '../../utils/documentExportHelper';
+import { FetchError, ResponseError } from '@chili-publish/environment-client-api';
+import {
+    addTrailingSlash,
+    exportDocument,
+    TASK_POLL_INTERVAL_MS,
+    TASK_POLLING_RETRY_CONFIG,
+} from '../../utils/documentExportHelper';
 import { EnvironmentApiService } from '../../services/EnvironmentApiService';
 import { mockSdkMethod } from './mockSdkMethod';
 
@@ -422,6 +428,154 @@ describe('"exportDocument', () => {
             );
             expect(res).toEqual('test-task-id');
         });
+    });
+});
+
+describe('exportDocument task polling retries', () => {
+    let mockEnvironmentApiService: jest.Mocked<EnvironmentApiService>;
+    const completedTaskStatus = { data: { taskId: 'test-task-id' }, links: { download: 'http://test.com/download' } };
+
+    const createResponseError = (status: number) => new ResponseError({ status } as Response);
+
+    const runExport = () =>
+        exportDocument(DownloadFormats.PDF, '1', 'projectId', undefined, false, mockEnvironmentApiService, true);
+
+    beforeEach(() => {
+        jest.useFakeTimers();
+        jest.spyOn(console, 'error').mockImplementation(() => undefined);
+        window.StudioUISDK.document.getCurrentState = mockSdkMethod().mockResolvedValue({ data: '{}' });
+        mockEnvironmentApiService = {
+            generateOutput: jest.fn().mockResolvedValue({
+                data: { taskId: 'test-task-id' },
+                links: { taskInfo: 'http://test.com/task-info' },
+            }),
+            getOutputSettingsById: jest.fn(),
+            getTaskStatus: jest.fn().mockResolvedValue(completedTaskStatus),
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        } as any;
+    });
+
+    afterEach(() => {
+        jest.useRealTimers();
+        jest.restoreAllMocks();
+    });
+
+    it.each([502, 503, 504])('should retry after a single %i response', async (status) => {
+        mockEnvironmentApiService.getTaskStatus
+            .mockRejectedValueOnce(createResponseError(status))
+            .mockResolvedValue(completedTaskStatus);
+
+        const exportPromise = runExport();
+        await jest.advanceTimersByTimeAsync(TASK_POLL_INTERVAL_MS);
+
+        expect(await exportPromise).toEqual('test-task-id');
+        expect(mockEnvironmentApiService.getTaskStatus).toHaveBeenCalledTimes(2);
+    });
+
+    it('should retry a network error', async () => {
+        mockEnvironmentApiService.getTaskStatus
+            .mockRejectedValueOnce(new FetchError(new Error('network down')))
+            .mockResolvedValue(completedTaskStatus);
+
+        const exportPromise = runExport();
+        await jest.advanceTimersByTimeAsync(TASK_POLL_INTERVAL_MS);
+
+        expect(await exportPromise).toEqual('test-task-id');
+        expect(mockEnvironmentApiService.getTaskStatus).toHaveBeenCalledTimes(2);
+    });
+
+    it('should retry 3 times using the normal poll interval', async () => {
+        mockEnvironmentApiService.getTaskStatus
+            .mockRejectedValueOnce(createResponseError(503))
+            .mockRejectedValueOnce(createResponseError(503))
+            .mockRejectedValueOnce(createResponseError(503))
+            .mockResolvedValue(completedTaskStatus);
+
+        const exportPromise = runExport();
+        await jest.advanceTimersByTimeAsync(TASK_POLL_INTERVAL_MS * 3 - 1);
+        expect(mockEnvironmentApiService.getTaskStatus).toHaveBeenCalledTimes(3);
+
+        await jest.advanceTimersByTimeAsync(1);
+        expect(await exportPromise).toEqual('test-task-id');
+        expect(mockEnvironmentApiService.getTaskStatus).toHaveBeenCalledTimes(4);
+    });
+
+    it('should wait 10s before the 4th retry', async () => {
+        mockEnvironmentApiService.getTaskStatus
+            .mockRejectedValueOnce(createResponseError(502))
+            .mockRejectedValueOnce(createResponseError(502))
+            .mockRejectedValueOnce(createResponseError(502))
+            .mockRejectedValueOnce(createResponseError(502))
+            .mockResolvedValue(completedTaskStatus);
+
+        const exportPromise = runExport();
+        await jest.advanceTimersByTimeAsync(TASK_POLL_INTERVAL_MS * 3 + 9999);
+        expect(mockEnvironmentApiService.getTaskStatus).toHaveBeenCalledTimes(4);
+
+        await jest.advanceTimersByTimeAsync(1);
+        expect(await exportPromise).toEqual('test-task-id');
+        expect(mockEnvironmentApiService.getTaskStatus).toHaveBeenCalledTimes(5);
+    });
+
+    it('should wait 30s before the 5th retry', async () => {
+        mockEnvironmentApiService.getTaskStatus
+            .mockRejectedValueOnce(createResponseError(504))
+            .mockRejectedValueOnce(createResponseError(504))
+            .mockRejectedValueOnce(createResponseError(504))
+            .mockRejectedValueOnce(createResponseError(504))
+            .mockRejectedValueOnce(createResponseError(504))
+            .mockResolvedValue(completedTaskStatus);
+
+        const exportPromise = runExport();
+        await jest.advanceTimersByTimeAsync(TASK_POLL_INTERVAL_MS * 3 + 10000 + 29999);
+        expect(mockEnvironmentApiService.getTaskStatus).toHaveBeenCalledTimes(5);
+
+        await jest.advanceTimersByTimeAsync(1);
+        expect(await exportPromise).toEqual('test-task-id');
+        expect(mockEnvironmentApiService.getTaskStatus).toHaveBeenCalledTimes(6);
+    });
+
+    it('should give up after all retries are exhausted', async () => {
+        mockEnvironmentApiService.getTaskStatus.mockRejectedValue(createResponseError(502));
+
+        const exportPromise = runExport();
+        await jest.advanceTimersByTimeAsync(TASK_POLL_INTERVAL_MS * 3 + 10000 + 30000);
+
+        expect(await exportPromise).toEqual({
+            status: 500,
+            error: 'Error during polling',
+            data: undefined,
+        });
+        expect(mockEnvironmentApiService.getTaskStatus).toHaveBeenCalledTimes(
+            TASK_POLLING_RETRY_CONFIG.retryDelaysMs.length + 1,
+        );
+    });
+
+    it.each([400, 404, 500])('should not retry a %i response', async (status) => {
+        mockEnvironmentApiService.getTaskStatus.mockRejectedValue(createResponseError(status));
+
+        const res = await runExport();
+
+        expect(res).toEqual({ status: 500, error: 'Error during polling', data: undefined });
+        expect(mockEnvironmentApiService.getTaskStatus).toHaveBeenCalledTimes(1);
+    });
+
+    it('should reset the retry budget after a successful poll', async () => {
+        mockEnvironmentApiService.getTaskStatus
+            .mockRejectedValueOnce(createResponseError(502))
+            .mockRejectedValueOnce(createResponseError(502))
+            .mockRejectedValueOnce(createResponseError(502))
+            .mockResolvedValueOnce(null)
+            .mockRejectedValueOnce(createResponseError(502))
+            .mockRejectedValueOnce(createResponseError(502))
+            .mockRejectedValueOnce(createResponseError(502))
+            .mockResolvedValue(completedTaskStatus);
+
+        const exportPromise = runExport();
+        await jest.advanceTimersByTimeAsync(TASK_POLL_INTERVAL_MS * 7);
+
+        expect(await exportPromise).toEqual('test-task-id');
+        expect(mockEnvironmentApiService.getTaskStatus).toHaveBeenCalledTimes(8);
     });
 });
 
